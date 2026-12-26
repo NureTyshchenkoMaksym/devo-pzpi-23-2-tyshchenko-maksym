@@ -1,0 +1,90 @@
+
+=== Environment ===
+$ grep -E \^\(PRETTY_NAME\|VERSION_CODENAME\)= /etc/os-release
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+VERSION_CODENAME=trixie
+$ id
+uid=1000(agent) gid=1000(agent) groups=1000(agent)
+Mode: unprivileged demonstration
+
+=== 1. File system and text ===
+$ mkdir -p /tmp/tmp.dvi9WpqwbT/devops_lab/app /tmp/tmp.dvi9WpqwbT/devops_lab/logs /tmp/tmp.dvi9WpqwbT/devops_lab/config
+$ cat > /tmp/tmp.dvi9WpqwbT/devops_lab/config/app.conf <<EOF
+$ cat /tmp/tmp.dvi9WpqwbT/devops_lab/config/app.conf
+ENVIRONMENT=production
+PORT=8080
+LOG_LEVEL=debug
+MAX_CONNECTIONS=100
+$ grep -E debug\|production /tmp/tmp.dvi9WpqwbT/devops_lab/config/app.conf
+ENVIRONMENT=production
+LOG_LEVEL=debug
+$ cp /tmp/tmp.dvi9WpqwbT/devops_lab/config/app.conf /tmp/tmp.dvi9WpqwbT/devops_lab/app/app.conf.bak
+$ touch /tmp/tmp.dvi9WpqwbT/devops_lab/logs/app.log /tmp/tmp.dvi9WpqwbT/devops_lab/logs/timestamp.log
+$ ln -s /tmp/tmp.dvi9WpqwbT/devops_lab/logs/app.log /tmp/tmp.dvi9WpqwbT/devops_lab/app.log
+$ ls -l /tmp/tmp.dvi9WpqwbT/devops_lab
+total 0
+drwxr-xr-x 2 agent agent 60 Dec 26 10:52 app
+lrwxrwxrwx 1 agent agent 43 Dec 26 10:52 app.log -> /tmp/tmp.dvi9WpqwbT/devops_lab/logs/app.log
+drwxr-xr-x 2 agent agent 60 Dec 26 10:52 config
+drwxr-xr-x 2 agent agent 80 Dec 26 10:52 logs
+$ readlink /tmp/tmp.dvi9WpqwbT/devops_lab/app.log
+/tmp/tmp.dvi9WpqwbT/devops_lab/logs/app.log
+$ cmp /tmp/tmp.dvi9WpqwbT/devops_lab/config/app.conf /tmp/tmp.dvi9WpqwbT/devops_lab/app/app.conf.bak
+Backup and symlink: PASS
+
+=== 2. Users, groups and permissions ===
+SKIPPED: groupadd, useradd, usermod, chown require root.
+Testing chmod on the current user's own directory.
+$ chmod 750 /tmp/tmp.dvi9WpqwbT/devops_lab
+$ stat -c %A\ %a\ %U:%G\ %n /tmp/tmp.dvi9WpqwbT/devops_lab
+drwxr-x--- 750 agent:agent /tmp/tmp.dvi9WpqwbT/devops_lab
+$ chmod u=rwx\,g=rx\,o= /tmp/tmp.dvi9WpqwbT/devops_lab
+$ stat -c %A\ %a\ %U:%G\ %n /tmp/tmp.dvi9WpqwbT/devops_lab
+drwxr-x--- 750 agent:agent /tmp/tmp.dvi9WpqwbT/devops_lab
+Numeric and symbolic permissions: PASS
+
+=== 3. Processes ===
+$ bash code/timestamp.sh "/tmp/tmp.dvi9WpqwbT/devops_lab/logs/timestamp.log" &
+$ echo $!
+38
+$ ps aux | awk -v pid=38 'NR==1 || $2==pid'
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+agent         38  0.0  0.0   4068  1720 ?        S    10:52   0:00 bash /workspace/scratch/19cc606b11e6/output/lab1/code/timestamp.sh /tmp/tmp.dvi9WpqwbT/devops_lab/logs/timestamp.log
+$ cat /tmp/tmp.dvi9WpqwbT/devops_lab/logs/timestamp.log
+2026-12-26 10:52:15 +0000
+2026-12-26 10:52:20 +0000
+2026-12-26 10:52:25 +0000
+$ top -b -n 1 -o %MEM -w 100
+top - 10:52:26 up 22 min,  0 users,  load average: 0.00, 0.00, 0.00
+Tasks:   8 total,   1 running,   7 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  0.0 sy,  0.0 ni, 99.0 id,  0.0 wa,  0.0 hi,  0.0 si,  1.0 st 
+MiB Mem :   9967.2 total,   9506.6 free,    587.5 used,     57.7 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   9379.7 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+      1 agent     20   0  317404   6016   1524 S   0.0   0.1   0:00.01 codex
+     53 agent     20   0    7448   3532   1480 R   0.0   0.0   0:00.01 top
+      2 agent     20   0    4640   2040   1636 S   0.0   0.0   0:00.00 bash
+     10 agent     20   0    4632   1992   1632 S   0.0   0.0   0:00.00 bash
+     38 agent     20   0    4068   1720   1420 S   0.0   0.0   0:00.00 bash
+     39 agent     20   0    4632   1008    648 S   0.0   0.0   0:00.00 bash
+     41 agent     20   0    2596    700    592 S   0.0   0.0   0:00.00 tee
+     49 agent     20   0    2592    692    588 S   0.0   0.0   0:00.00 sleep
+$ kill -TERM 38
+Process 38 stopped after SIGTERM: PASS
+
+=== 4. System logs and pipelines ===
+$ { journalctl -u ssh.service --no-pager -o short-iso;
+    journalctl -p err --no-pager -o short-iso; } | sort -u | tail -n 20
+No matching entries available to this session.
+No journal files were found.
+No journal files were found.
+$ find /etc -type f -name '*.conf' | wc -l
+71
+Count is partial because find reported errors:
+find: '/etc/credstore': Permission denied
+find: '/etc/credstore.encrypted': Permission denied
+find: '/etc/ssl/private': Permission denied
+
+Evidence: /workspace/scratch/19cc606b11e6/output/lab1/evidence
+Lab directory: /tmp/tmp.dvi9WpqwbT/devops_lab

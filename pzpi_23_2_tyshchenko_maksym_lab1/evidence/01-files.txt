@@ -1,0 +1,33 @@
+
+=== Environment ===
+$ grep -E \^\(PRETTY_NAME\|VERSION_CODENAME\)= /etc/os-release
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+VERSION_CODENAME=trixie
+$ id
+uid=1000(agent) gid=1000(agent) groups=1000(agent)
+Mode: unprivileged demonstration
+
+=== 1. File system and text ===
+$ mkdir -p /tmp/tmp.dvi9WpqwbT/devops_lab/app /tmp/tmp.dvi9WpqwbT/devops_lab/logs /tmp/tmp.dvi9WpqwbT/devops_lab/config
+$ cat > /tmp/tmp.dvi9WpqwbT/devops_lab/config/app.conf <<EOF
+$ cat /tmp/tmp.dvi9WpqwbT/devops_lab/config/app.conf
+ENVIRONMENT=production
+PORT=8080
+LOG_LEVEL=debug
+MAX_CONNECTIONS=100
+$ grep -E debug\|production /tmp/tmp.dvi9WpqwbT/devops_lab/config/app.conf
+ENVIRONMENT=production
+LOG_LEVEL=debug
+$ cp /tmp/tmp.dvi9WpqwbT/devops_lab/config/app.conf /tmp/tmp.dvi9WpqwbT/devops_lab/app/app.conf.bak
+$ touch /tmp/tmp.dvi9WpqwbT/devops_lab/logs/app.log /tmp/tmp.dvi9WpqwbT/devops_lab/logs/timestamp.log
+$ ln -s /tmp/tmp.dvi9WpqwbT/devops_lab/logs/app.log /tmp/tmp.dvi9WpqwbT/devops_lab/app.log
+$ ls -l /tmp/tmp.dvi9WpqwbT/devops_lab
+total 0
+drwxr-xr-x 2 agent agent 60 Dec 26 10:52 app
+lrwxrwxrwx 1 agent agent 43 Dec 26 10:52 app.log -> /tmp/tmp.dvi9WpqwbT/devops_lab/logs/app.log
+drwxr-xr-x 2 agent agent 60 Dec 26 10:52 config
+drwxr-xr-x 2 agent agent 80 Dec 26 10:52 logs
+$ readlink /tmp/tmp.dvi9WpqwbT/devops_lab/app.log
+/tmp/tmp.dvi9WpqwbT/devops_lab/logs/app.log
+$ cmp /tmp/tmp.dvi9WpqwbT/devops_lab/config/app.conf /tmp/tmp.dvi9WpqwbT/devops_lab/app/app.conf.bak
+Backup and symlink: PASS

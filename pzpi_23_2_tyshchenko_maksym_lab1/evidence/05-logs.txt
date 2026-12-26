@@ -1,0 +1,13 @@
+
+=== 4. System logs and pipelines ===
+$ { journalctl -u ssh.service --no-pager -o short-iso;
+    journalctl -p err --no-pager -o short-iso; } | sort -u | tail -n 20
+No matching entries available to this session.
+No journal files were found.
+No journal files were found.
+$ find /etc -type f -name '*.conf' | wc -l
+71
+Count is partial because find reported errors:
+find: '/etc/credstore': Permission denied
+find: '/etc/credstore.encrypted': Permission denied
+find: '/etc/ssl/private': Permission denied

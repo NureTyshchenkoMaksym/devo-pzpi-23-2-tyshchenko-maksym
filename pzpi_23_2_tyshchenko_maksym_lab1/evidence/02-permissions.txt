@@ -1,0 +1,11 @@
+
+=== 2. Users, groups and permissions ===
+SKIPPED: groupadd, useradd, usermod, chown require root.
+Testing chmod on the current user's own directory.
+$ chmod 750 /tmp/tmp.dvi9WpqwbT/devops_lab
+$ stat -c %A\ %a\ %U:%G\ %n /tmp/tmp.dvi9WpqwbT/devops_lab
+drwxr-x--- 750 agent:agent /tmp/tmp.dvi9WpqwbT/devops_lab
+$ chmod u=rwx\,g=rx\,o= /tmp/tmp.dvi9WpqwbT/devops_lab
+$ stat -c %A\ %a\ %U:%G\ %n /tmp/tmp.dvi9WpqwbT/devops_lab
+drwxr-x--- 750 agent:agent /tmp/tmp.dvi9WpqwbT/devops_lab
+Numeric and symbolic permissions: PASS
