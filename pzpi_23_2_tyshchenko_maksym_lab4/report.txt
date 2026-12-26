@@ -1,0 +1,637 @@
+МІНІСТЕРСТВО ОСВІТИ І НАУКИ УКРАЇНИ
+
+ХАРКІВСЬКИЙ НАЦІОНАЛЬНИЙ УНІВЕРСИТЕТ РАДІОЕЛЕКТРОНІКИ
+
+КАФЕДРА ПРОГРАМНОЇ ІНЖЕНЕРІЇ
+
+Звіт
+
+з лабораторної роботи №4
+
+з дисципліни «Технології DevOps»
+
+Автоматизація конфігурації Linux-сервера та управління інфраструктурою за допомогою Ansible та Terraform
+
+Тема наскрізного проєкту:
+
+Розгортання, контейнеризація та автоматизація управління серверною інфраструктурою інтернет-магазину класичних автомобілів «Retro Garage» на базі OpenCart 3.0 із застосуванням DevOps-практик
+
+Виконав:
+ст. гр. ПЗПІ-23-2
+Тищенко М. В.
+
+Перевірив:
+Старший викладач кафедри ПІ
+Сокорчук І. П.
+
+Харків 2026
+
+
+
+1 ІСТОРІЯ ЗМІН
+
+№ | Дата | Версія звіту | Опис змін та виправлень
+
+1 | 27.12.2026 | 0.1 | Проаналізовано завдання; визначено архітектуру ізольованого стенда.
+
+2 | 27.12.2026 | 0.2 | Створено Ansible playbook, інвентар, Jinja2-шаблон Nginx і Terraform-конфігурацію.
+
+3 | 27.12.2026 | 0.3 | Виконано автономні перевірки коду та HTTP-моделі; підготовлено звіт і демонстраційні ілюстрації.
+
+2 МЕТА РОБОТИ
+
+Засвоїти принципи Infrastructure as Code (IaC) та Configuration Management, навчитися декларативно описувати цільовий стан Linux-сервера, автоматизувати встановлення Docker Engine, Docker Compose і Nginx, керування службами systemd та конфігураційними файлами за допомогою Ansible, а також описувати життєвий цикл Docker-ресурсів у Terraform.
+
+2.1 Постановка завдання
+
+1. Створити інвентар та підготувати Ad-Hoc перевірки SSH-вузла.
+2. Реалізувати Ansible playbook із модулями apt, systemd, template та handler.
+3. Підготувати синтаксичну перевірку, dry run, два послідовні запуски та HTTP-перевірку.
+4. Описати мережу, образ та контейнер у Terraform, команди plan, apply, state, destroy.
+
+2.2 Статус виконання
+
+Підготовлено всі вихідні файли, виконано автономні перевірки YAML, Jinja2, Bash, структури Terraform та реальний HTTP-запит через локальну Python-модель. Ansible, Terraform, Nginx та Docker у середовищі підготовки відсутні. Фактичні SSH, PLAY RECAP, plan, apply, state та destroy не отримані. Ілюстрації очікуваного виконання мають відповідні позначки.
+
+
+
+3 ОСНОВНІ ТЕОРЕТИЧНІ ВІДОМОСТІ
+
+3.1 IaC та управління конфігураціями
+
+Infrastructure as Code — підхід, за яким інфраструктуру описують версійованими машинно-зчитуваними файлами. Визначений стан дозволяє відтворювати середовище, перевіряти запропоновані зміни до застосування, проводити code review і документувати історію налаштувань. Це зменшує розбіжності між ручними конфігураціями, але не усуває потребу в тестуванні та контролі доступу.
+
+Характеристика | Ansible | Terraform
+
+Основне призначення | Конфігурація ОС, пакунків, служб, файлів | Створення, зміна, згортання ресурсів
+
+Модель опису | YAML playbook та модулі | HCL, декларації ресурсів
+
+Виконання | Зазвичай SSH, без постійного агента | API провайдера; Docker API у ЛР4
+
+Стан | Перевірка фактичної конфігурації вузла | State зв’язує декларації та об’єкти
+
+Ідемпотентність | Модулі state: present/started; повторна перевірка | Повторний plan за незмінних умов не планує дій
+
+3.2 Компоненти Ansible
+
+Control node запускає Ansible. Managed node виконує модулі через SSH і Python. Inventory містить вузли, параметри підключення та групові змінні. Playbook визначає послідовність завдань, а handler запускається за повідомленням notify, якщо відповідна задача внесла зміну. Jinja2 підставляє параметри в конфігураційні шаблони.
+
+3.3 Ідемпотентність
+
+Ідемпотентність означає, що повторне застосування незмінного опису до системи у потрібному стані не викликає додаткових змін. Для завдань ЛР4 критерієм є changed=0 у другому PLAY RECAP за відсутності зовнішніх змін; для Terraform — відсутність дій у повторному plan. [1, 3, 6]
+
+
+
+4 ОПИС ВИКОНАННЯ РОБОТИ
+
+4.1 Архітектура стенда та підготовка серверів
+
+Пропонується окрема Debian 13 VM із systemd, Python3, python3-apt і SSH, доступна з WSL/control node у приватній мережі. Це не сервер попередньої ЛР2: системний Nginx займає порт 80, який на старому сервері використовує Apache. Потрібні вільні порти 80, 18084 та 8082, доступ до репозиторіїв і власна IP-адреса.
+
+Компонент | Призначення й параметри
+
+Control node | Ansible CLI, SSH-клієнт, приватний ключ; фактична адреса залежить від середовища.
+
+Target web1 | Debian 13; SSH 22; приклад IP 192.168.56.101; deployer із sudo.
+
+Nginx front | Порт 80 у лабораторній мережі; server_name retro-garage.lab.local.
+
+Nginx backend | 127.0.0.1:18084; діагностичний HTML.
+
+Terraform | Окремий контейнер nginx:alpine; 127.0.0.1:8082; власна мережа.
+
+На цільовій ВМ потрібно встановити залежності, створити користувача deployer за потреби та підготувати SSH-ключ із control node. Не відключати перевірку ключа сервера.
+
+# Target VM (окремий Debian 13)
+sudo apt update
+sudo apt install -y openssh-server python3 python3-apt sudo
+sudo systemctl enable --now ssh
+ip -br address
+# Control node
+sudo apt install -y ansible-core openssh-client
+ansible --version
+ssh-copy-id -i ~/.ssh/id_ed25519.pub deployer@192.168.56.101
+ssh deployer@192.168.56.101
+
+Адреса 192.168.56.101 та шлях до ключа є прикладами. Перед застосуванням слід підготувати власну ВМ, переконатись у наявності sudo та підставити фактичні значення. Повні кроки наведено в README.md.
+
+
+
+4.2 Створення inventory.ini та Ad-Hoc команди
+
+Підготовлено інвентар із групою webservers. Файл містить умовні адресу й обліковий запис. lab4_dedicated_target=false за замовчуванням блокує playbook до явного підтвердження окремого тестового сервера.
+
+[webservers]
+web1 ansible_host=192.168.56.101 ansible_user=deployer ansible_ssh_private_key_file=~/.ssh/id_ed25519
+
+[all:vars]
+ansible_python_interpreter=/usr/bin/python3
+lab4_dedicated_target=false
+
+Для виконання слід створити inventory.local.ini, змінити параметри підключення і, лише після перевірки окремої VM, вказати lab4_dedicated_target=true. ansible.cfg зберігає перевірку SSH host key. Модуль ping перевіряє можливість виконати Python-модуль на вузлі, а не ICMP.
+
+cp inventory.ini inventory.local.ini
+# Відредагувати локальну копію інвентарю.
+ansible all -i inventory.local.ini -m ping
+ansible webservers -i inventory.local.ini -m command -a "df -h"
+ansible webservers -i inventory.local.ini -m command -a "uname -r"
+
+[Ілюстрація: screenshots/02-adhoc.png]
+
+Рисунок 4.1 – Демонстраційний приклад Ad-Hoc команд та критеріїв успіху
+
+Очікуються pong, вивід файлових систем і версії ядра. Реальне підключення до умовної IP-адреси не виконувалось, тому фактичних значень не наведено.
+
+
+
+4.3 Створення Ansible Playbook site.yml
+
+Повний вміст site.yml наведено послідовно у трьох частинах (без пропусків). Перша частина визначає групу, become, змінні, перевірку ОС і встановлення пакунків.
+
+---
+- name: Configure Retro Garage web server
+  hosts: webservers
+  become: true
+  gather_facts: true
+  vars:
+    server_port: 80
+    app_domain: "retro-garage.lab.local"
+    backend_port: 18084
+
+  pre_tasks:
+    - name: Verify dedicated Debian 13 systemd target
+      ansible.builtin.assert:
+        that:
+          - lab4_dedicated_target | default(false) | bool
+          - ansible_facts.distribution == "Debian"
+          - ansible_facts.distribution_major_version == "13"
+          - ansible_facts.service_mgr == "systemd"
+          - server_port | int >= 1
+          - server_port | int <= 65535
+          - backend_port | int >= 1024
+          - backend_port | int <= 65535
+          - server_port | int != backend_port | int
+          - app_domain is match('^[a-zA-Z0-9][a-zA-Z0-9.-]*$')
+        fail_msg: "Use a dedicated Debian 13 VM and confirm inventory."
+
+  tasks:
+    - name: Update APT cache and install packages
+      ansible.builtin.apt:
+        name:
+          - curl
+          - git
+          - htop
+          - ca-certificates
+          - docker.io
+          - docker-cli
+          - docker-compose
+          - nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+        policy_rc_d: 101
+        install_recommends: false
+
+Використано пакунки Debian 13. docker-compose у цій гілці є Compose 2.x; docker-cli встановлено явно. [4] state: present не оновлює без необхідності вже встановлені пакунки. policy_rc_d: 101 запобігає їхньому автоматичному старту до перевірки конфігурації. [1]
+
+
+
+4.3.1 Код site.yml (продовження)
+
+Друга частина одержує фактичний перелік установлених пакунків, перевіряє шаблон Nginx перед записом, створює резервну копію попереднього файлу, запускає служби й виконує handler перед HTTP-перевіркою.
+
+    - name: Read actual installed packages
+      ansible.builtin.package_facts:
+        manager: apt
+
+    - name: Deploy validated Nginx configuration
+      ansible.builtin.template:
+        src: templates/nginx.conf.j2
+        dest: /etc/nginx/nginx.conf
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+        validate: /usr/sbin/nginx -t -c %s
+      when: "'nginx' in ansible_facts.packages"
+      notify: Reload Nginx
+
+    - name: Start and enable Docker
+      ansible.builtin.systemd_service:
+        name: docker.service
+        state: started
+        enabled: true
+      when: "'docker.io' in ansible_facts.packages"
+
+    - name: Start and enable Nginx
+      ansible.builtin.systemd_service:
+        name: nginx.service
+        state: started
+        enabled: true
+      when: "'nginx' in ansible_facts.packages"
+
+    - name: Run queued reload before HTTP test
+      ansible.builtin.meta: flush_handlers
+
+Модуль template формує конфігурацію з Jinja2 і виконує nginx -t -c для тимчасового файлу. validate застосовується у реальному запуску перед заміною, тому синтаксично некоректний файл не повинен замінити робочу конфігурацію. [2]
+
+Служби Docker і Nginx керуються systemd_service. Стани started та enabled гарантують потрібний поточний стан і автозапуск, а не примушують перезапуск щоразу. У check mode на чистій ВМ залежні задачі пропускаються, бо пакунки ще не встановлені.
+
+
+
+4.3.2 Код site.yml (завершення)
+
+Третя частина виконує фактичні перевірки Docker Compose, Nginx і HTTP-відповіді. Команди лише перевіряють стан, тому changed_when: false. Handler має перезавантажити Nginx тільки при зміні конфігурації.
+
+    - name: Check Docker Compose version
+      ansible.builtin.command: docker compose version
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Validate active Nginx configuration
+      ansible.builtin.command: /usr/sbin/nginx -t
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Verify actual reverse proxy response
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ server_port }}/"
+        headers:
+          Host: "{{ app_domain }}"
+        status_code: 200
+        return_content: true
+        use_proxy: false
+      register: proxy_response
+      changed_when: false
+      failed_when: >
+        (proxy_response.status | default(0)) != 200 or
+        ('Configured via Ansible IaC!' not in
+         (proxy_response.content | default('')))
+      when: not ansible_check_mode
+
+  handlers:
+    - name: Reload Nginx
+      ansible.builtin.systemd_service:
+        name: nginx.service
+        state: reloaded
+
+Модуль uri перевіряє HTTP 200 і маркер Configured via Ansible IaC!. Якщо status або вміст неправильні, задача завершується помилкою. Перевірки, що потребують реально встановлених служб, пропускаються у dry run. [3]
+
+У цьому playbook не створюються користувачі з доступом до Docker socket і не зберігаються паролі. Become використовує штатний sudo цільової ВМ; якщо потрібний пароль, слід передавати -K інтерактивно. Встановлення образів і контейнерів винесено до окремого блоку Terraform.
+
+
+
+4.4 Шаблон конфігурації Nginx
+
+Повний вміст templates/nginx.conf.j2 (включно з довгим рядком HTML, що переноситься за шириною сторінки). Плейбук керує повним nginx.conf лише на окремій ВМ.
+
+user www-data;
+worker_processes auto;
+pid /run/nginx.pid;
+error_log /var/log/nginx/error.log warn;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    access_log /var/log/nginx/access.log;
+    sendfile on;
+    server_tokens off;
+
+    # Private diagnostic backend on the same test VM.
+    server {
+        listen 127.0.0.1:{{ backend_port }};
+        server_name localhost;
+        location / {
+            default_type text/html;
+            charset utf-8;
+            return 200 '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Retro Garage</title></head><body><h1>Configured via Ansible IaC!</h1><p>Retro Garage | Domain: {{ app_domain }}</p><p>Diagnostic backend</p></body></html>';
+        }
+    }
+
+    # Public-facing reverse proxy (inside the lab network).
+    server {
+        listen {{ server_port }} default_server;
+        server_name {{ app_domain }};
+        location / {
+            proxy_pass http://127.0.0.1:{{ backend_port }};
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+    }
+}
+
+Перший server формує приватний діагностичний backend; другий слухає зовнішній порт і передає запит через proxy_pass на backend. Заголовки Host, X-Real-IP, X-Forwarded-For, X-Forwarded-Proto передають інформацію про клієнта та схему. [5]
+
+
+
+4.5 Валідація та первинне виконання
+
+Перед застосуванням слід виконати нативний syntax-check і dry run. У режимі --check Ansible лише моделює операції, які підтримують цей режим; --diff показує різниці конфігурації. На чистій ВМ dry run може пропустити задачі через відсутність пакунків, тому не замінює real apply. [3]
+
+ansible-playbook -i inventory.local.ini site.yml --syntax-check
+ansible-playbook -i inventory.local.ini site.yml --check --diff -K
+ansible-playbook -i inventory.local.ini site.yml -K
+
+[Ілюстрація: screenshots/03-check-apply.png]
+
+Рисунок 4.2 – Демонстраційна ілюстрація перевірок та первинного запуску
+
+За успіху першого запуску очікуються ok, changed і можливі skipped залежно від початкового стану. PLAY RECAP має містити unreachable=0 та failed=0. Задача template повинна повідомити handler при зміні файлу, після чого Nginx має перезавантажити конфігурацію.
+
+Справжня команда ansible-playbook у середовищі підготовки відсутня. Виконано лише YAML-розбір і структурні перевірки, які не підтверджують фактичну роботу Ansible. Кількість ok, changed і skipped не виміряно.
+
+
+
+4.6 Перевірка ідемпотентності
+
+Після першого успішного застосування необхідно одразу повторити ту саму команду. cache_valid_time: 3600 зменшує повторні оновлення кешу за короткий інтервал. Якщо бажаний стан не змінено, пакунки вже встановлені, шаблон ідентичний, служби активні, а handler не має знову спрацьовувати.
+
+ansible-playbook -i inventory.local.ini site.yml -K
+# Перевірити PLAY RECAP: changed=0, unreachable=0, failed=0.
+
+[Ілюстрація: screenshots/04-repeat.png]
+
+Рисунок 4.3 – Макет критерію другого PLAY RECAP (не фактичний результат)
+
+Для автоматизованої перевірки підготовлено code/run-ansible.sh. Він послідовно виконує ping, df, uname, syntax-check, dry run, реальне застосування та повторне застосування. Усі інтеграційні журнали потрапляють до evidence-local/. Сценарій читає саме рядки другого PLAY RECAP і завершується помилкою, якщо хоча б один вузол не має changed=0, unreachable=0 та failed=0.
+
+LAB4_INVENTORY=inventory.local.ini bash code/run-ansible.sh -K
+
+Автономно перевірено детермінованість Jinja2: два рендери дали однакові байти. Це одна з передумов ідемпотентності, але не доказ changed=0 у реальному Ansible.
+
+
+
+4.7 Перевірка Reverse Proxy
+
+Після успішного playbook на цільовому сервері зовнішній фронтенд 80 пересилає запити на приватний backend 18084. Якщо DNS для retro-garage.lab.local відсутній, сторінка доступна за IP через default_server.
+
+curl -i --noproxy '*' \
+  -H 'Host: retro-garage.lab.local' http://192.168.56.101/
+ansible webservers -i inventory.local.ini -b -K \
+  -m command -a "systemctl is-active docker nginx"
+ansible webservers -i inventory.local.ini -b -K \
+  -m command -a "docker compose version"
+
+[Ілюстрація: screenshots/05-http.png]
+
+Рисунок 4.4 – Макет очікуваної вебсторінки (не знімок браузера)
+
+Критерії успіху: HTTP 200, діагностичний текст із назвою проєкту, служби Docker та Nginx active, доступна команда Docker Compose. Схема відокремлює прийом зовнішнього трафіку від майбутнього застосунку OpenCart.
+
+У середовищі підготовки реалізовано окрему Python-модель двох HTTP-серверів. Справжній клієнтський HTTP-запит через модель проксі до backend повернув 200 та очікуваний HTML. Це підтверджує тестовий контент і модель маршруту, але не виконання конфігурації Nginx.
+
+
+
+4.8 Terraform: декларативний опис Docker-ресурсів
+
+Повний вміст terraform/main.tf. Провайдер kreuzwerker/docker за версійним обмеженням ~> 3.0.0 виконує API-операції Docker. Тег nginx:alpine вибрано за методичкою.
+
+terraform {
+  required_version = ">= 1.4.0, < 2.0.0"
+
+  required_providers {
+    docker = {
+      source  = "kreuzwerker/docker"
+      version = "~> 3.0.0"
+    }
+  }
+}
+
+provider "docker" {}
+
+resource "docker_network" "retro_garage" {
+  name = "retro-garage-lab4-net"
+}
+
+resource "docker_image" "nginx" {
+  name         = "nginx:alpine"
+  keep_locally = true
+}
+
+resource "docker_container" "nginx" {
+  name  = "terraform-managed-nginx"
+  image = docker_image.nginx.image_id
+
+  networks_advanced {
+    name = docker_network.retro_garage.name
+  }
+
+  ports {
+    internal = 80
+    external = 8082
+    ip       = "127.0.0.1"
+  }
+}
+
+output "nginx_url" {
+  value = "http://127.0.0.1:8082"
+}
+
+Мережа забезпечує окреме логічне середовище. Контейнер посилається на image_id ресурсу образу та ім’я мережі, утворюючи залежності, які визначає Terraform. Порт 8082 прив’язаний до loopback, щоб не відкривати контейнер усім інтерфейсам Docker-хоста. [7]
+
+
+
+4.9 Terraform init та plan
+
+Для виконання на власній лабораторній VM або control node із доступним авторизованим Docker Engine необхідні Terraform CLI, доступ до реєстру провайдерів та Docker Hub. Порт 8082 й імена ресурсів не повинні конфліктувати з іншими роботами.
+
+cd terraform
+terraform --version
+docker info
+terraform init
+terraform fmt -check
+terraform validate
+terraform plan -out=lab4.tfplan
+
+[Ілюстрація: screenshots/06-terraform-plan.png]
+
+Рисунок 4.5 – Ілюстрація прогнозованих ресурсів у новому стані
+
+init встановлює необхідний провайдер, а validate перевіряє конфігурацію з доступними схемами. plan порівнює її з відомим станом і визначає майбутні дії. [6] Для чистого state у конфігурації описано рівно три керовані ресурси: мережу, образ та контейнер. Прогнозований план — 3 to add, 0 to change, 0 to destroy; фактичних значень не отримано.
+
+План слід переглянути перед apply. Згенерований .terraform.lock.hcl після реальної ініціалізації варто зберегти у Git. Сам план і state публікувати не потрібно, оскільки вони можуть містити чутливу інформацію.
+
+
+
+4.10 Terraform apply, state та destroy
+
+Після перевірки збереженого плану його застосовують. У новому state очікуються адреси docker_network.retro_garage, docker_image.nginx і docker_container.nginx. curl на Docker-хості перевіряє контейнер незалежно від системного Nginx.
+
+terraform apply lab4.tfplan
+terraform output nginx_url
+curl -i --noproxy '*' http://127.0.0.1:8082/
+terraform state list
+terraform state show docker_container.nginx
+terraform plan
+terraform destroy
+terraform state list
+
+[Ілюстрація: screenshots/07-terraform-apply.png]
+
+Рисунок 4.6 – Демонстрація життєвого циклу Terraform та критеріїв успіху
+
+terraform.tfstate зв’язує адреси конфігурації із реальними об’єктами і містить їхні атрибути: ID, порти, мережу, образ та інші властивості. У робочому стані state list показує керовані ресурси; другий plan за незмінних умов не має планувати змін. destroy видаляє лише ресурси відповідного state; keep_locally=true залишає локальний кеш образу. [6]
+
+State, ідентифікатори контейнерів і фактичний план не створено через відсутність Terraform і Docker. У звіті наведено лише прогноз структури та команди аналізу.
+
+
+
+5 ПЕРЕВІРКА РЕЗУЛЬТАТІВ
+
+5.1 Фактичні автономні тести
+
+У середовищі підготовки виконано bash code/check-config.sh. Справжній протокол міститься в evidence/offline-checks.txt. Тест Python використовує PyYAML, Jinja2 та стандартні HTTP-сервери. HCL перевірено структурно — це не terraform validate.
+
+[Ілюстрація: screenshots/01-offline.png]
+
+Рисунок 5.1 – Візуалізація фактичного протоколу автономних перевірок
+
+Перевірка | Фактичний результат
+
+Bash -n, inventory та YAML | PASS; перевірено структуру, завдання й handler
+
+Jinja2 | PASS; два рендери байт-у-байт однакові
+
+Python HTTP-модель | HTTP 200; Host передано; текст збігається
+
+Terraform HCL (структурно) | PASS; декларації/посилання і збалансованість дужок
+
+Ansible, Nginx, Terraform, Docker | CLI відсутні; інтеграційні результати не отримано
+
+Власний інфраструктурний стан не змінювався. Протокол не видається за вивід Ansible чи Terraform.
+
+
+
+5.2 Структура програмної реалізації
+
+Папка lab4 містить усі програмні файли для завантаження в GitHub. Робочий інвентар, інтеграційні логи, state та ключі виключено .gitignore; умовний інвентар є безпечним прикладом.
+
+lab4/
+├── inventory.ini
+├── ansible.cfg
+├── site.yml
+├── templates/
+│   └── nginx.conf.j2
+├── terraform/
+│   └── main.tf
+├── code/
+│   ├── run-ansible.sh
+│   └── check-config.sh
+├── tests/
+│   └── test_config.py
+├── evidence/
+│   └── offline-checks.txt
+├── screenshots/
+├── report.txt
+├── presentation.md
+├── README.md
+└── .gitignore
+
+Відтворення автономних перевірок: встановити python3-yaml та python3-jinja2 у Debian, запустити code/check-config.sh. Для інтеграційних випробувань необхідно надати реальний цільовий сервер та Docker Engine, підготувати локальний інвентар і виконати сценарій run-ansible.sh, після чого виконати команди Terraform. Приклади підготовки, перевірки та усунення типових помилок підключення містяться у README.
+
+Розмежування відповідальності: Ansible забезпечує потрібний стан ОС, служб і системного конфігураційного файлу. Terraform керує лише декларативними Docker-ресурсами в окремому state. У подальшому OpenCart можна підключити як backend, але цю CMS у ЛР4 не встановлено.
+
+
+
+6 ВІДПОВІДІ НА КОНТРОЛЬНІ ЗАПИТАННЯ
+
+Конкретного списку контрольних запитань у наданій методиці немає. Наведено типові запитання за темою роботи.
+
+6.1 Що таке Infrastructure as Code?
+
+Це опис інфраструктури та її конфігурацій як коду, що зберігається у системі контролю версій і застосовується інструментами автоматизації. Зміни можна перевіряти, повторювати та документувати.
+
+6.2 Чим Ansible відрізняється від Terraform?
+
+Ansible переважно конфігурує ОС та застосунки, а Terraform керує створенням і життєвим циклом ресурсів через API провайдерів, використовуючи state. Інструменти доповнюють один одного.
+
+6.3 Що означає безагентне керування?
+
+Ansible не вимагає постійно встановленого агента на Linux-вузлі. Control node підключається через SSH, передає модулі й виконує їх за допомогою Python.
+
+6.4 Навіщо використовуються inventory та playbook?
+
+Inventory визначає керовані вузли, групи та параметри підключення. Playbook визначає бажані параметри системи й послідовність задач.
+
+6.5 Як перевіряється ідемпотентність?
+
+Після першого успішного застосування сценарій повторюють без змін умов. Другий PLAY RECAP повинен показати changed=0. Для Terraform повторний plan за незмінних умов не повинен містити дій. Автономна рівність Jinja2-рендерів не замінює цих перевірок.
+
+
+
+6.6 Для чого потрібні Jinja2 та handler?
+
+Jinja2 генерує конфігурацію з параметрами, наприклад портом і доменом. Handler виконує reload після notify лише тоді, коли template повідомив про зміну. Це зменшує зайві перезавантаження сервісу.
+
+6.7 Чим --syntax-check відрізняється від --check?
+
+Syntax-check виявляє помилки завантаження playbook без виконання задач. Check mode прогнозує зміни модулів, які його підтримують, але не створює всі заплановані ресурси. На новій системі частина умовних завдань може бути пропущена.
+
+6.8 Що робить Reverse Proxy?
+
+Зовнішній сервер приймає запит і пересилає його на внутрішній backend, приховуючи топологію та дозволяючи централізувати HTTP-налаштування. У ЛР4 порт 80 Nginx пересилає запити на 127.0.0.1:18084.
+
+6.9 Для чого Terraform зберігає state?
+
+State зберігає зв’язки між декларативними ресурсами й реально створеними об’єктами. Він дає змогу визначити відмінності між бажаним і поточним станом. State може містити чутливі атрибути, тому його не додають у публічний репозиторій.
+
+6.10 Яка роль init, plan, apply та destroy?
+
+init готує робочий каталог і провайдери; plan показує запропоновані дії; apply застосовує погоджений план; destroy видаляє об’єкти, які належать поточному state. Після destroy локальний кеш образу лишається за keep_locally=true.
+
+
+
+7 ВИСНОВКИ
+
+Розроблено комплекс IaC для наскрізного проєкту Retro Garage. Ansible playbook описує встановлення Docker Engine, Compose і Nginx, передачу Jinja2-шаблону, контроль синтаксису, запуск і автозапуск служб та перевірку HTTP. Terraform main.tf описує окрему Docker-мережу, образ та контейнер із портом 8082.
+
+Фактично перевірено синтаксис Bash, структуру YAML, необхідні параметри модулів, підстановку змінних у Jinja2 та детермінованість результату. Реальна автономна Python-модель повернула HTTP 200 через локальний proxy і backend. Виконано також статичні перевірки структури Terraform. Усе це відображено в справжньому протоколі автономних перевірок.
+
+Через недоступність Ansible, Terraform, Nginx і Docker повний інтеграційний запуск не виконано. Відсутні фактичні ping, PLAY RECAP, розгортання та state; ілюстрації відповідних команд є позначеними демонстраційними прикладами. Отже, програмну частину та автономні тести завершено, а фактичне застосування й ідемпотентність потрібно підтвердити на окремій цільовій ВМ.
+
+7.1 Матеріали для здачі
+
+Архів lab4-retro-garage.zip містить папку lab4 з повними програмними файлами, report.txt, README, ілюстраціями та протоколом. Репозиторій:
+
+ https://github.com/NureTyshchenkoMaksym/devo-pzpi-23-2-tyshchenko-maksym
+
+
+
+ПЕРЕЛІК ДЖЕРЕЛ
+
+1. Ansible. ansible.builtin.apt module — Manages apt-packages.
+
+ https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/apt_module.html
+
+2. Ansible. ansible.builtin.template module — Template a file out to a target host.
+
+ https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/template_module.html
+
+3. Ansible. Validating tasks: check mode and diff mode.
+
+ https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html
+
+4. Debian Packages. docker-compose (trixie).
+
+ https://packages.debian.org/trixie/docker-compose
+
+5. Nginx. Module ngx_http_proxy_module.
+
+ https://nginx.org/en/docs/http/ngx_http_proxy_module.html
+
+6. HashiCorp. Terraform workflow for provisioning infrastructure.
+
+ https://developer.hashicorp.com/terraform/cli/run
+
+7. Terraform Registry. kreuzwerker/docker, docker_container (3.0.2).
+
+ https://registry.terraform.io/providers/kreuzwerker/docker/3.0.2/docs/resources/container
+
+Дата звернення: 27.12.2026.

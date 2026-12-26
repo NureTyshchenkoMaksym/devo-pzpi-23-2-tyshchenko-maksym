@@ -1,0 +1,108 @@
+---
+- name: Configure Retro Garage web server
+  hosts: webservers
+  become: true
+  gather_facts: true
+  vars:
+    server_port: 80
+    app_domain: "retro-garage.lab.local"
+    backend_port: 18084
+
+  pre_tasks:
+    - name: Verify dedicated Debian 13 systemd target
+      ansible.builtin.assert:
+        that:
+          - lab4_dedicated_target | default(false) | bool
+          - ansible_facts.distribution == "Debian"
+          - ansible_facts.distribution_major_version == "13"
+          - ansible_facts.service_mgr == "systemd"
+          - server_port | int >= 1
+          - server_port | int <= 65535
+          - backend_port | int >= 1024
+          - backend_port | int <= 65535
+          - server_port | int != backend_port | int
+          - app_domain is match('^[a-zA-Z0-9][a-zA-Z0-9.-]*$')
+        fail_msg: "Use a dedicated Debian 13 VM and confirm inventory."
+
+  tasks:
+    - name: Update APT cache and install packages
+      ansible.builtin.apt:
+        name:
+          - curl
+          - git
+          - htop
+          - ca-certificates
+          - docker.io
+          - docker-cli
+          - docker-compose
+          - nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+        policy_rc_d: 101
+        install_recommends: false
+
+    - name: Read actual installed packages
+      ansible.builtin.package_facts:
+        manager: apt
+
+    - name: Deploy validated Nginx configuration
+      ansible.builtin.template:
+        src: templates/nginx.conf.j2
+        dest: /etc/nginx/nginx.conf
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+        validate: /usr/sbin/nginx -t -c %s
+      when: "'nginx' in ansible_facts.packages"
+      notify: Reload Nginx
+
+    - name: Start and enable Docker
+      ansible.builtin.systemd_service:
+        name: docker.service
+        state: started
+        enabled: true
+      when: "'docker.io' in ansible_facts.packages"
+
+    - name: Start and enable Nginx
+      ansible.builtin.systemd_service:
+        name: nginx.service
+        state: started
+        enabled: true
+      when: "'nginx' in ansible_facts.packages"
+
+    - name: Run queued reload before HTTP test
+      ansible.builtin.meta: flush_handlers
+
+    - name: Check Docker Compose version
+      ansible.builtin.command: docker compose version
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Validate active Nginx configuration
+      ansible.builtin.command: /usr/sbin/nginx -t
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Verify actual reverse proxy response
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ server_port }}/"
+        headers:
+          Host: "{{ app_domain }}"
+        status_code: 200
+        return_content: true
+        use_proxy: false
+      register: proxy_response
+      changed_when: false
+      failed_when: >
+        (proxy_response.status | default(0)) != 200 or
+        ('Configured via Ansible IaC!' not in
+         (proxy_response.content | default('')))
+      when: not ansible_check_mode
+
+  handlers:
+    - name: Reload Nginx
+      ansible.builtin.systemd_service:
+        name: nginx.service
+        state: reloaded

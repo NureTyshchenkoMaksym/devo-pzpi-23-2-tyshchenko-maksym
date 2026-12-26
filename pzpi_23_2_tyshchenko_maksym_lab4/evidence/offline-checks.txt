@@ -1,0 +1,14 @@
+Bash syntax: PASS
+Inventory and SSH verification guard: PASS
+YAML parsing and required task/handler invariants: PASS
+Jinja2 render and repeat byte equality: PASS
+Rendered config SHA-256: 359dd061cca07d2f6bdd5ac1a5d049b12b59d5608390725567a1b7303b57e346
+Python HTTP model: client -> proxy -> backend; HTTP 200
+Forwarded Host: retro-garage.lab.local
+Response contains expected Retro Garage diagnostic content: PASS
+Terraform resource references and brace balance (static): PASS
+Offline checks passed; no Ansible/Terraform/Nginx/Docker run claimed.
+Ansible CLI absent: native syntax-check not executed.
+Terraform CLI absent: native fmt/validate not executed.
+Nginx binary absent: nginx -t and actual service tests not executed.
+Docker CLI absent: Docker provisioning not executed.
