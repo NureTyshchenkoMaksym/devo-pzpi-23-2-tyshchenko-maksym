@@ -1,0 +1,19 @@
+$ git merge feature/config
+Auto-merging config.json
+CONFLICT (content): Merge conflict in config.json
+Automatic merge failed; fix conflicts and then commit the result.
+
+$ git status --short
+UU config.json
+
+config.json (numbered lines)
+ 1  {
+ 2    "app": "devops-pract1",
+ 3    "version": "1.0.0",
+ 4    "log_level": "INFO",
+ 5  <<<<<<< HEAD
+ 6    "env": "production"
+ 7  =======
+ 8    "env": "staging"
+ 9  >>>>>>> feature/config
+10  }

@@ -1,0 +1,37 @@
+$ git checkout -b feature/add-logger
+Switched to a new branch 'feature/add-logger'
+
+$ git add main.py tests
+
+
+$ git commit -m 'feat: add console logger'
+[feature/add-logger 31650eb] feat: add console logger
+ 2 files changed, 34 insertions(+), 1 deletion(-)
+ create mode 100644 tests/test_main.py
+
+$ git push -u origin feature/add-logger
+To /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git
+ * [new branch]      feature/add-logger -> feature/add-logger
+branch 'feature/add-logger' set up to track 'origin/feature/add-logger'.
+
+$ git checkout main
+Switched to branch 'main'
+Your branch is up to date with 'origin/main'.
+
+$ git merge --no-ff feature/add-logger -m 'merge: integrate console logger'
+Merge made by the 'ort' strategy.
+ main.py            |  7 ++++++-
+ tests/test_main.py | 28 ++++++++++++++++++++++++++++
+ 2 files changed, 34 insertions(+), 1 deletion(-)
+ create mode 100644 tests/test_main.py
+
+$ git push origin main
+To /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git
+   dcd6d76..1f41c4c  main -> main
+
+$ git branch -d feature/add-logger
+Deleted branch feature/add-logger (was 31650eb).
+
+$ git push origin --delete feature/add-logger
+To /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git
+ - [deleted]         feature/add-logger

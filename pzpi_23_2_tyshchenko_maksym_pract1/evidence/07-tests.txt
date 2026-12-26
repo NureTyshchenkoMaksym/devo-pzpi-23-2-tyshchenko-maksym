@@ -1,0 +1,15 @@
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 main.py
+INFO: Application started: devops-pract1 (production)
+
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -m unittest discover -s tests -v
+test_console_logger (test_main.ConfigTests.test_console_logger) ... ok
+test_invalid_environment (test_main.ConfigTests.test_invalid_environment) ... ok
+test_valid_config (test_main.ConfigTests.test_valid_config) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK
+
+$ git status --porcelain
+

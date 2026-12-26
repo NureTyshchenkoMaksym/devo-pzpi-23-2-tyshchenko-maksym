@@ -1,0 +1,11 @@
+$ git log --graph --oneline --all --decorate
+*   be93180 (HEAD -> main, origin/main, origin/HEAD) fix: resolve merge conflict in config
+|\  
+| * d3d9918 feat: set staging environment
+* | eed2096 feat: set production environment
+|/  
+*   1f41c4c merge: integrate console logger
+|\  
+| * 31650eb feat: add console logger
+|/  
+* dcd6d76 chore: initialize application

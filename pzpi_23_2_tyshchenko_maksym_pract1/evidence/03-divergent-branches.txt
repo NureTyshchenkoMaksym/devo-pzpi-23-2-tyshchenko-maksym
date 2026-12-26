@@ -1,0 +1,43 @@
+$ git pull --ff-only origin main
+From /workspace/scratch/79e188fd5e2a/work/local-demo2/origin
+ * branch            main       -> FETCH_HEAD
+   dcd6d76..1f41c4c  main       -> origin/main
+Updating dcd6d76..1f41c4c
+Fast-forward
+ main.py            |  7 ++++++-
+ tests/test_main.py | 28 ++++++++++++++++++++++++++++
+ 2 files changed, 34 insertions(+), 1 deletion(-)
+ create mode 100644 tests/test_main.py
+
+$ git checkout -b feature/config
+Switched to a new branch 'feature/config'
+
+$ git add config.json
+
+
+$ git commit -m 'feat: set staging environment'
+[feature/config d3d9918] feat: set staging environment
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+$ git push -u origin feature/config
+To /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git
+ * [new branch]      feature/config -> feature/config
+branch 'feature/config' set up to track 'origin/feature/config'.
+
+$ git add config.json
+
+
+$ git commit -m 'feat: set production environment'
+[main eed2096] feat: set production environment
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+$ git push origin main
+To /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git
+   1f41c4c..eed2096  main -> main
+
+$ git fetch origin
+From /workspace/scratch/79e188fd5e2a/work/local-demo2/origin
+ * [new branch]      feature/config -> origin/feature/config
+
+$ git branch feature/config origin/feature/config
+branch 'feature/config' set up to track 'origin/feature/config'.

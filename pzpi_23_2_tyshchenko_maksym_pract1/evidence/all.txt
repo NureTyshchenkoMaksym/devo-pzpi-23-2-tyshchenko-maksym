@@ -1,0 +1,176 @@
+$ git init --bare --initial-branch=main origin.git
+Initialized empty Git repository in /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git/
+
+$ git clone origin.git developer-a
+Cloning into 'developer-a'...
+warning: You appear to have cloned an empty repository.
+done.
+
+$ git add .
+
+
+$ git commit -m 'chore: initialize application'
+[main (root-commit) dcd6d76] chore: initialize application
+ 3 files changed, 31 insertions(+)
+ create mode 100644 .gitignore
+ create mode 100644 config.json
+ create mode 100644 main.py
+
+$ git push -u origin main
+To /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git
+ * [new branch]      main -> main
+branch 'main' set up to track 'origin/main'.
+
+$ git clone origin.git developer-b
+Cloning into 'developer-b'...
+done.
+
+$ git checkout -b feature/add-logger
+Switched to a new branch 'feature/add-logger'
+
+$ git add main.py tests
+
+
+$ git commit -m 'feat: add console logger'
+[feature/add-logger 31650eb] feat: add console logger
+ 2 files changed, 34 insertions(+), 1 deletion(-)
+ create mode 100644 tests/test_main.py
+
+$ git push -u origin feature/add-logger
+To /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git
+ * [new branch]      feature/add-logger -> feature/add-logger
+branch 'feature/add-logger' set up to track 'origin/feature/add-logger'.
+
+$ git checkout main
+Switched to branch 'main'
+Your branch is up to date with 'origin/main'.
+
+$ git merge --no-ff feature/add-logger -m 'merge: integrate console logger'
+Merge made by the 'ort' strategy.
+ main.py            |  7 ++++++-
+ tests/test_main.py | 28 ++++++++++++++++++++++++++++
+ 2 files changed, 34 insertions(+), 1 deletion(-)
+ create mode 100644 tests/test_main.py
+
+$ git push origin main
+To /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git
+   dcd6d76..1f41c4c  main -> main
+
+$ git branch -d feature/add-logger
+Deleted branch feature/add-logger (was 31650eb).
+
+$ git push origin --delete feature/add-logger
+To /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git
+ - [deleted]         feature/add-logger
+
+$ git pull --ff-only origin main
+From /workspace/scratch/79e188fd5e2a/work/local-demo2/origin
+ * branch            main       -> FETCH_HEAD
+   dcd6d76..1f41c4c  main       -> origin/main
+Updating dcd6d76..1f41c4c
+Fast-forward
+ main.py            |  7 ++++++-
+ tests/test_main.py | 28 ++++++++++++++++++++++++++++
+ 2 files changed, 34 insertions(+), 1 deletion(-)
+ create mode 100644 tests/test_main.py
+
+$ git checkout -b feature/config
+Switched to a new branch 'feature/config'
+
+$ git add config.json
+
+
+$ git commit -m 'feat: set staging environment'
+[feature/config d3d9918] feat: set staging environment
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+$ git push -u origin feature/config
+To /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git
+ * [new branch]      feature/config -> feature/config
+branch 'feature/config' set up to track 'origin/feature/config'.
+
+$ git add config.json
+
+
+$ git commit -m 'feat: set production environment'
+[main eed2096] feat: set production environment
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+$ git push origin main
+To /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git
+   1f41c4c..eed2096  main -> main
+
+$ git fetch origin
+From /workspace/scratch/79e188fd5e2a/work/local-demo2/origin
+ * [new branch]      feature/config -> origin/feature/config
+
+$ git branch feature/config origin/feature/config
+branch 'feature/config' set up to track 'origin/feature/config'.
+
+$ git merge feature/config
+Auto-merging config.json
+CONFLICT (content): Merge conflict in config.json
+Automatic merge failed; fix conflicts and then commit the result.
+
+$ git status --short
+UU config.json
+
+config.json (numbered lines)
+ 1  {
+ 2    "app": "devops-pract1",
+ 3    "version": "1.0.0",
+ 4    "log_level": "INFO",
+ 5  <<<<<<< HEAD
+ 6    "env": "production"
+ 7  =======
+ 8    "env": "staging"
+ 9  >>>>>>> feature/config
+10  }
+
+$ git add config.json
+
+
+$ git commit -m 'fix: resolve merge conflict in config'
+[main be93180] fix: resolve merge conflict in config
+
+$ git push origin main
+To /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git
+   eed2096..be93180  main -> main
+
+$ git status --short
+
+
+$ git branch -d feature/config
+Deleted branch feature/config (was d3d9918).
+
+$ git push origin --delete feature/config
+To /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git
+ - [deleted]         feature/config
+
+$ git log --graph --oneline --all --decorate
+*   be93180 (HEAD -> main, origin/main, origin/HEAD) fix: resolve merge conflict in config
+|\  
+| * d3d9918 feat: set staging environment
+* | eed2096 feat: set production environment
+|/  
+*   1f41c4c merge: integrate console logger
+|\  
+| * 31650eb feat: add console logger
+|/  
+* dcd6d76 chore: initialize application
+
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 main.py
+INFO: Application started: devops-pract1 (production)
+
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -m unittest discover -s tests -v
+test_console_logger (test_main.ConfigTests.test_console_logger) ... ok
+test_invalid_environment (test_main.ConfigTests.test_invalid_environment) ... ok
+test_valid_config (test_main.ConfigTests.test_valid_config) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK
+
+$ git status --porcelain
+

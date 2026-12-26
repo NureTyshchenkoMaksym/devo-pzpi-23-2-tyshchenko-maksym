@@ -1,0 +1,26 @@
+$ git init --bare --initial-branch=main origin.git
+Initialized empty Git repository in /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git/
+
+$ git clone origin.git developer-a
+Cloning into 'developer-a'...
+warning: You appear to have cloned an empty repository.
+done.
+
+$ git add .
+
+
+$ git commit -m 'chore: initialize application'
+[main (root-commit) dcd6d76] chore: initialize application
+ 3 files changed, 31 insertions(+)
+ create mode 100644 .gitignore
+ create mode 100644 config.json
+ create mode 100644 main.py
+
+$ git push -u origin main
+To /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git
+ * [new branch]      main -> main
+branch 'main' set up to track 'origin/main'.
+
+$ git clone origin.git developer-b
+Cloning into 'developer-b'...
+done.

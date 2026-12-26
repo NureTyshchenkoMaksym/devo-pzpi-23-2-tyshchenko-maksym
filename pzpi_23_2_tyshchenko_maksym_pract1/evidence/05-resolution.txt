@@ -1,0 +1,19 @@
+$ git add config.json
+
+
+$ git commit -m 'fix: resolve merge conflict in config'
+[main be93180] fix: resolve merge conflict in config
+
+$ git push origin main
+To /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git
+   eed2096..be93180  main -> main
+
+$ git status --short
+
+
+$ git branch -d feature/config
+Deleted branch feature/config (was d3d9918).
+
+$ git push origin --delete feature/config
+To /workspace/scratch/79e188fd5e2a/work/local-demo2/origin.git
+ - [deleted]         feature/config
