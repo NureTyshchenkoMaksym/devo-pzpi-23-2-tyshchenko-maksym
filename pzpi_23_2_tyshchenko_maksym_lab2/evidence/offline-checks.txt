@@ -1,0 +1,15 @@
+PASS bash -n code/check.sh
+PASS bash -n code/common.sh
+PASS bash -n code/finish.sh
+PASS bash -n code/install.sh
+PASS bash -n code/release.sh
+PASS bash -n tests/test.sh
+Usage: sudo bash code/install.sh [--upgrade] [--archive /absolute/path.zip]
+PASS unknown argument rejected
+PASS root guard
+PASS invalid checksum rejected before extraction
+/workspace/scratch/19cc606b11e6/lab2_work/vendor-check/opencart-3.0.5.1.zip: OK
+No errors detected in compressed data of /workspace/scratch/19cc606b11e6/lab2_work/vendor-check/opencart-3.0.5.1.zip.
+Release 3.0.5.1 verified; upload/ and bundled vendor/ present.
+PASS pinned release layout and overwrite guard
+PASS all selected offline checks

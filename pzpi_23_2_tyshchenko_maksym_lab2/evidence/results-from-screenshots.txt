@@ -1,0 +1,47 @@
+ЛР2 — фактичні результати 26.12.2026
+Вибіркова транскрипція зі знімків екрана (не повний журнал).
+
+02-lamp-deploy.png
+PHP 8.4.29 (cli)
+Required PHP extensions: PASS
+php8.4-fpm.service: active (running)
+apache2.service: active (running)
+Release 3.0.5.1 verified; upload/ and bundled vendor/ present.
+Deployed 3.0.5.1 to /var/www/html/opencart
+Installer HTTP 200 / License agreement: PASS
+READY FOR WEB INSTALLATION
+URL: http://localhost/opencart/install/index.php
+
+03–06 — вебмайстер:
+License agreement (1/4).
+Pre-Installation (2/4): PHP 8.4.29, вимога 8.1+; усі зафіксовані перевірки позитивні; config.php і admin/config.php доступні для запису.
+Configuration (3/4): дані введено студентом, окремого знімка немає.
+Installation complete (4/4).
+
+07-finish.png
+OpenCart tables: 134; active admin users: 1
+config_meta_title    Retro Garage
+config_name    Retro Garage
+No syntax errors detected in /var/www/html/opencart/config.php
+No syntax errors detected in /var/www/html/opencart/admin/config.php
+Installation directory removed: PASS
+mariadb.service: active
+apache2.service: active
+php8.4-fpm: active
+Syntax OK
+PHP 8.4.29 (cli)
+opencart    retro_garage@localhost
+134
+Retro Garage
+Store: HTTP 200 / Retro Garage: PASS
+Admin login page: PASS
+Protected config.php: HTTP 403
+Protected admin/config.php: HTTP 403
+Protected system/storage/vendor/autoload.php: HTTP 403
+Installer directory absent: PASS
+
+08-store.webp: відображено вітрину Retro Garage.
+09-admin.webp: відображено Dashboard авторизованого адміністратора;
+OpenCart Version 3.0.5.1.
+
+Відеозапис: https://youtu.be/3yTN0rOwasI

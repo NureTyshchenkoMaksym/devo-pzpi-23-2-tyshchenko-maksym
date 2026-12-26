@@ -1,0 +1,421 @@
+МІНІСТЕРСТВО ОСВІТИ І НАУКИ УКРАЇНИ
+
+ХАРКІВСЬКИЙ НАЦІОНАЛЬНИЙ УНІВЕРСИТЕТ РАДІОЕЛЕКТРОНІКИ
+
+КАФЕДРА ПРОГРАМНОЇ ІНЖЕНЕРІЇ
+
+Звіт
+
+з лабораторної роботи №2
+
+з дисципліни «Технології DevOps»
+
+Встановлення OpenCart 3.0 на LAMP сервер Debian GNU/Linux
+
+Тема наскрізного проєкту:
+
+Розгортання, контейнеризація та автоматизація управління серверною інфраструктурою інтернет-магазину класичних автомобілів «Retro Garage» на базі OpenCart 3.0 із застосуванням DevOps-практик
+
+Виконав:
+ст. гр. ПЗПІ-23-2
+Тищенко М. В.
+
+Перевірив:
+Старший викладач кафедри ПІ
+Сокорчук І. П.
+
+Харків 2026
+
+
+
+1 ІСТОРІЯ ЗМІН
+
+№ | Дата | Версія звіту | Опис змін та виправлень
+
+1 | 26.12.2026 | 0.1 | Проаналізовано методику, обрано сумісні версії компонентів.
+
+2 | 26.12.2026 | 0.2 | Підготовлено Bash-сценарії, перевірено синтаксис і справжній архів OpenCart.
+
+3 | 26.12.2026 | 1.0 | Підтверджено розгортання LAMP і OpenCart у WSL, додано фактичні знімки екрана, результати та відеопосилання.
+
+2 ЗАВДАННЯ
+
+2.1 Мета роботи
+
+Отримати практичні навички адміністрування Linux, налаштування HTTP-сервера Apache, MySQL-сумісної СУБД та PHP-FPM, автоматизації розгортання інтернет-магазину OpenCart у середовищі Debian GNU/Linux.
+
+2.2 Завдання лабораторної роботи
+
+1. Підготувати операційну систему й установити залежності.
+2. Розгорнути СУБД, створити БД та локального користувача.
+3. Налаштувати Apache і підтримку .htaccess.
+4. Установити PHP та модулі, інтегрувати PHP-FPM.
+5. Завантажити OpenCart 3.0, налаштувати права.
+6. Виконати вебінсталяцію, завершити налаштування й перевірити головну сторінку та панель керування.
+
+2.3 Результат виконання
+
+Розгортання виконано 26.12.2026 на ПК студента в Debian 13 через WSL (Windows 10). OpenCart 3.0.5.1 установлено, вітрина Retro Garage повертає HTTP 200, вхід до Dashboard підтверджено. Наведено дев’ять фактичних знімків екрана. Для кроку 3/4 наведено введені параметри без окремого скріншота.
+
+
+
+3 ОПИС ВИКОНАНОЇ РОБОТИ
+
+3.1 Теоретичні відомості
+
+LAMP складається з Linux, Apache, MySQL або MariaDB і PHP. Apache приймає HTTP-запит та повертає статичні ресурси. Динамічні запити передаються через FastCGI у PHP-FPM. Інтерпретатор виконує код OpenCart і звертається до СУБД для зберігання товарів, налаштувань і замовлень.
+
+OpenCart є CMS для інтернет-магазинів. Вебмайстер перевіряє залежності, створює таблиці та конфігураційні файли. Після інсталяції службовий каталог install видаляють, а приватні дані storage виносять за межі вебкореня. Для проєкту Retro Garage цей етап є підготовкою до наступної контейнеризації та автоматизації.
+
+3.2 Вихідні умови та адаптація версій
+
+На ПК студента в ЛР1 налаштовано Windows 10, WSL з Debian 13 (trixie) та systemd. Методика допускає новіший Debian. Замість застарілих пакетів PHP 7.3 використовується актуальна для Debian 13 гілка PHP 8.4; СУБД MariaDB сумісна з драйвером MySQLi. OpenCart 3.0.5.1 зберігає гілку 3.0 та успадковує підтримку PHP 8.4, додану у 3.0.5.0 [2–5].
+
+Компонент | Методика | Фактична реалізація
+
+ОС | Debian 10 або новіша | Debian 13 у WSL
+
+СУБД | MySQL Server | MariaDB, служба mariadb
+
+Вебсервер | Apache2 | Apache2 + proxy_fcgi
+
+PHP | 7.3 | 8.4.29 / PHP-FPM
+
+CMS | OpenCart 3.0.3.8 | OpenCart 3.0.5.1
+
+Точкову зміну версії CMS зазначено явно. Мережевий доступ обмежено локальними клієнтами. Розгортання на публічному сервері не передбачено.
+
+
+
+3.3 Підготовка ОС та залежностей
+
+У середовищі Debian після копіювання папки pzpi_23_2_tyshchenko_maksym_lab2 з Downloads виконано запуск сценарію install.sh із правами sudo та ключем --upgrade. Цей ключ відповідає вимозі методики щодо оновлення системних пакетів. Без ключа оновлюються лише списки пакетів та встановлюються залежності.
+
+cd ~/pzpi_23_2_tyshchenko_maksym_lab2
+ls -la
+cat /etc/os-release
+ps -p 1 -o comm=
+sudo bash code/install.sh --upgrade
+
+Фрагмент коду першого етапу. Інсталяція виконується штатним менеджером apt. Сценарій перевіряє UID 0, Debian 13 та наявність systemd як PID 1; у разі помилки припиняє роботу.
+
+apt-get update
+apt-get upgrade -y
+apt-get install -y ca-certificates curl wget unzip openssl \
+  lsb-release iproute2 apt-transport-https gnupg zlib1g
+
+[Знімок екрана: screenshots/01-project-files.png]
+
+Рисунок 3.1 – Файли проєкту у файловій системі Debian
+
+Сценарій завершився повідомленням READY FOR WEB INSTALLATION (рис. 3.2). Окремий знімок початкового виводу apt не збережено; успіх підготовки підтверджують установлені служби та працююча CMS.
+
+
+
+3.4 Установлення та конфігурація СУБД
+
+MariaDB встановлюється з репозиторію Debian. Замість стороннього застарілого MySQL APT 0.8.22 використано підтримуваний пакет mariadb-server; обліковий запис root використовує локальну автентифікацію через Unix socket. База opencart створюється в кодуванні utf8mb4, а користувач retro_garage@localhost отримує права лише на цю БД.
+
+apt-get install -y mariadb-server mariadb-client
+systemctl enable --now mariadb.service
+systemctl --no-pager status mariadb.service
+mariadb --version
+sudo mariadb -u root
+
+SQL-фрагмент (пароль у сценарії генерується автоматично, нижче лише позначка):
+
+CREATE DATABASE IF NOT EXISTS opencart
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+CREATE USER IF NOT EXISTS 'retro_garage'@'localhost'
+  IDENTIFIED BY '[згенерований пароль]';
+GRANT ALL PRIVILEGES ON opencart.*
+  TO 'retro_garage'@'localhost';
+
+Облікові записи з Host=% і права на *.* не використовуються. Сценарій перевіряє наявність сторонньої БД та анонімних/віддалених root-акаунтів; для окремого свіжого стенду, за потребою, доступна команда sudo mariadb-secure-installation. Приватний пароль зберігається лише у root-каталозі (режим 0700).
+
+Підсумкова перевірка зафіксувала mariadb.service: active, БД opencart, обліковий запис retro_garage@localhost і 134 таблиці CMS (рис. 3.7). Окремий знімок початкового встановлення MariaDB не збережено.
+
+
+
+3.5 Конфігурація HTTP-сервера Apache2
+
+Apache обслуговує вебзапити на порті 80. Початковий apache2.conf копіюється до /var/lib/retro-garage-lab2/backups. Щоб не змінювати права для інших сайтів, AllowOverride All установлюється лише для /var/www/html/opencart в окремому файлі retro-garage.conf; модуль rewrite підтримує SEO-маршрути CMS.
+
+apt-get install -y apache2 apache2-utils
+systemctl enable --now apache2.service
+cp -a /etc/apache2/apache2.conf /var/lib/retro-garage-lab2/backups/
+a2enmod rewrite proxy_fcgi setenvif
+a2enconf retro-garage
+apache2ctl configtest
+systemctl --no-pager status apache2.service
+
+Фрагмент Apache-конфігурації, що додається сценарієм:
+
+<Directory /var/www/html/opencart>
+    Options +FollowSymLinks -Indexes
+    AllowOverride All
+    Require local
+    DirectoryIndex index.php
+</Directory>
+
+У повному конфігураційному файлі також заборонено HTTP-доступ до config.php, php.ini та системної директорії. Середовище призначене для локального WSL; публічні правила port-forwarding не створюються.
+
+Фактично отримано Syntax OK та apache2.service: active (running) (рис. 3.2). Після інсталяції магазин повернув HTTP 200, а прямий доступ до config.php та admin/config.php — HTTP 403 (рис. 3.7).
+
+
+
+3.6 Установлення PHP 8.4 та FastCGI
+
+PHP-FPM є окремою службою, яка виконує PHP-код без вбудовування інтерпретатора в процес Apache. Модуль proxy_fcgi передає запити на Unix socket FPM. У Debian 13 доступні версійні пакети php8.4; модуль XML включає DOM, XSL і XMLWriter. Застарілі модулі mcrypt та xmlrpc для обраного релізу OpenCart не потрібні.
+
+apt-get install -y php8.4-cli php8.4-common php8.4-fpm \
+  php8.4-opcache php8.4-mysql php8.4-gd php8.4-curl \
+  php8.4-intl php8.4-mbstring php8.4-zip php8.4-bcmath \
+  php8.4-soap php8.4-xml php8.4-ldap php8.4-odbc php8.4-snmp
+a2enmod proxy_fcgi setenvif
+a2enconf php8.4-fpm
+systemctl enable --now php8.4-fpm
+systemctl restart php8.4-fpm apache2
+php -v
+php -m
+php-fpm8.4 -t
+apache2ctl configtest
+
+Файл retro-garage.ini задає memory_limit=256M, upload_max_filesize=32M, post_max_size=40M та max_execution_time=180. PHP-скрипт перевіряє 11 обов’язкових розширень; майстер вебінсталяції додатково перевірив роботу PHP саме через вебсервер.
+
+Фактична версія PHP — 8.4.29. Отримано повідомлення Required PHP extensions: PASS, успішну перевірку конфігурації та php8.4-fpm.service: active (running) (рис. 3.2). Вебмайстер також підтвердив сумісність версії та розширень (рис. 3.4–3.5).
+
+
+
+3.7 Завантаження та розгортання OpenCart
+
+Сценарій release.sh фіксує OpenCart 3.0.5.1, URL офіційного ZIP та SHA-256 фактично перевіреного архіву. Перед розпакуванням перевіряються контрольна сума та цілісність ZIP. Наявність upload, install, шаблонів і vendor/autoload.php перевіряється окремо; відсутність цих файлів припиняє інсталяцію.
+
+OC_VERSION=3.0.5.1
+curl -fL --retry 3 -o opencart-3.0.5.1.zip "$OC_URL"
+printf '%s  %s\n' "$OC_SHA256" opencart-3.0.5.1.zip |  sha256sum -c -
+unzip -tq opencart-3.0.5.1.zip
+unzip -q opencart-3.0.5.1.zip -d extracted
+
+SHA-256 перевіреного офіційного ZIP (запис розбито на два рядки лише для читабельності):
+
+4cc13139b75bc2b590614d58d4ec84ed69
+463d94cb99e64a9e2621c6f84c9fa8
+
+Із upload створюються config.php, admin/config.php та .htaccess (RewriteBase /opencart/). Файли переносяться до /var/www/html/opencart. Власник коду root:www-data, права 755 для каталогів і 644 для файлів. Лише config.php, admin/config.php, image та system/storage доступні для запису www-data під час інсталяції.
+
+На ПК студента перевірка архіву завершилася успішно (OK), OpenCart 3.0.5.1 розгорнуто до /var/www/html/opencart. Зафіксовано Installer HTTP 200 / License agreement: PASS і READY FOR WEB INSTALLATION.
+
+
+
+3.7.1 Результат виконання install.sh
+
+[Знімок екрана: screenshots/02-lamp-deploy.png]
+
+Рисунок 3.2 – Фактичний запуск: PHP-FPM, Apache2, реліз OpenCart та готовність вебмайстра
+
+Підтверджено активність Apache2 та PHP-FPM, PHP 8.4.29, успішну перевірку розширень, SHA-256, розпакування релізу й доступність вебінсталятора. Паролі у виводі не наведено.
+
+
+
+3.8 Вебінсталяція CMS: ліцензія і вимоги
+
+У браузері Windows відкрито http://localhost/opencart/install/index.php. На кроці 1/4 переглянуто ліцензію GNU GPL v3 та натиснуто Continue.
+
+[Знімок екрана: screenshots/03-license.webp]
+
+Рисунок 3.3 – Крок 1/4: License agreement
+
+На кроці 2/4 перевірено версію PHP: 8.4.29 відповідає вимозі 8.1+. Для параметрів PHP отримано зелені позначки успіху.
+
+[Знімок екрана: screenshots/04-pre-install-php.webp]
+
+Рисунок 3.4 – Крок 2/4: Pre-Installation, параметри PHP
+
+
+
+3.8.1 Перевірка розширень та прав доступу
+
+[Знімок екрана: screenshots/05-pre-install-extensions.webp]
+
+Рисунок 3.5 – Крок 2/4: розширення PHP і права на config.php
+
+Розширення Database, GD, cURL, OpenSSL, ZLIB, ZIP, DOM/XML, Hash, XMLWriter та JSON мають статус On і зелені позначки. Обидва конфігураційні файли (config.php та admin/config.php) мають статус Writable. Після успішної перевірки виконано перехід до Configuration.
+
+
+
+3.9 Вебінсталяція CMS: параметри конфігурації
+
+На екрані Configuration введено реквізити БД та нового адміністратора. За підтвердженням студента, використано наведені нижче параметри. Для входу до БД використано не root, а спеціального користувача із правами на opencart.*. Пароль БД згенеровано окремо.
+
+Поле | Значення
+
+DB Driver | MySQLi
+
+Hostname | localhost
+
+Username (DB) | retro_garage
+
+Password (DB) | Приватний згенерований пароль
+
+Database / Port | opencart / 3306
+
+Prefix | oc_
+
+Admin Username | admin
+
+Admin Password | Окремий складний пароль студента
+
+E-Mail | Електронна адреса студента (не публікується)
+
+sudo cat /var/lib/retro-garage-lab2/db-password
+
+Паролі не включено до звіту, репозиторію або знімків. Після введення параметрів майстер створив таблиці й конфігураційні файли.
+
+Окремий скріншот кроку 3/4 не збережено. Коректність введених параметрів підтверджується переходом до Installation complete (рис. 3.6), наявністю 134 таблиць і активного адміністратора (рис. 3.7) та успішним входом у Dashboard (рис. 3.9). Повторний запуск установлення не виконувався.
+
+
+
+3.10 Вебінсталяція CMS: завершення майстра
+
+На кроці 4/4 Installation complete підтверджено завершення вебінсталяції OpenCart. Зроблено знімок повідомлення із нагадуванням видалити каталог install до запуску завершального сценарію.
+
+[Знімок екрана: screenshots/06-complete.webp]
+
+Рисунок 3.6 – Крок 4/4: Installation complete
+
+3.11 Завершальні дії та захист даних
+
+Сценарій finish.sh перевіряє наявність налаштованих config.php, таблиць і активного адміністратора в БД. Після цього встановлює назву Retro Garage, переміщує каталог storage за межі web-root, змінює DIR_STORAGE в обох config.php та обмежує права 640. Папку install видаляє тільки після цих перевірок.
+
+cd ~/pzpi_23_2_tyshchenko_maksym_lab2
+sudo bash code/finish.sh
+
+Сценарій finish.sh викликав check.sh, тому результати перевірки зафіксовано разом на рис. 3.7.
+
+
+
+3.12 Перевірка завершеного розгортання
+
+Програмний фрагмент finish.sh та check.sh (повний код — у каталозі code):
+
+UPDATE oc_setting SET value='Retro Garage'
+WHERE store_id=0 AND code='config'
+  AND `key` IN ('config_name','config_meta_title');
+
+У PHP-конфігураціях DIR_STORAGE вказує на /var/lib/retro-garage-lab2-storage/. Каталог install вилучається лише в керованій інсталяції, а статус служб і HTTP-відповіді перевіряються через systemctl та curl.
+
+chmod 640 /var/www/html/opencart/config.php
+chmod 640 /var/www/html/opencart/admin/config.php
+rm -rf -- /var/www/html/opencart/install
+systemctl is-active mariadb apache2 php8.4-fpm
+curl -I http://localhost/opencart/
+curl -I http://localhost/opencart/admin/
+
+Фактичні ознаки: всі три служби active, 134 таблиці, один активний адміністратор, вітрина HTTP 200, приватні файли HTTP 403, install відсутній. Сценарій перевірив доступність форми входу; успішну авторизацію підтверджено окремо у браузері.
+
+[Знімок екрана: screenshots/07-finish.png]
+
+Рисунок 3.7 – Фактичний результат finish.sh та check.sh
+
+
+
+3.13 Головна сторінка та панель адміністратора
+
+Після завершення встановлення в браузері відкрито http://localhost/opencart/. Назва магазину Retro Garage відображається як текстовий заголовок, завантажено стандартні демонстраційні товари OpenCart. Заміна асортименту не входить до завдання ЛР2, спрямованого на розгортання інфраструктури.
+
+[Знімок екрана: screenshots/08-store.webp]
+
+Рисунок 3.8 – Головна сторінка магазину Retro Garage
+
+
+
+3.13.1 Перевірка адміністративної панелі
+
+За адресою http://localhost/opencart/admin/ виконано успішний вхід до адміністративної панелі. Dashboard показує початковий стан нової CMS: 0 замовлень, 0 продажів та 0 клієнтів. У нижній частині сторінки зазначено OpenCart 3.0.5.1.
+
+[Знімок екрана: screenshots/09-admin.webp]
+
+Рисунок 3.9 – Панель адміністрування після успішної авторизації
+
+Результат авторизації підтверджено фактичним знімком Dashboard, а не лише перевіркою доступності сторінки входу.
+
+
+
+4 ПЕРЕВІРКА РЕЗУЛЬТАТІВ ТА КОД
+
+4.1 Фактично проведені тести
+
+В окремому непривілейованому середовищі перевірено сценарії Bash та завантажено офіційний ZIP OpenCart 3.0.5.1. Сценарій tests/test.sh виконав розпакування справжнього архіву, перевірку SHA-256, структури та захисту наявного місця призначення. Протокол тесту додано до evidence/offline-checks.txt.
+
+Перевірка | Фактичний результат / стан
+
+bash -n (6 сценаріїв) | PASS — синтаксис коректний
+
+Невідомий аргумент і запуск без sudo | PASS — відхилено
+
+Невірна контрольна сума ZIP | PASS — розпакування відхилено
+
+Справжній ZIP, SHA-256, vendor/ | PASS — архів та структура перевірені
+
+MariaDB, Apache2, PHP-FPM | PASS — усі служби active; PHP 8.4.29
+
+БД та користувач | PASS — opencart, retro_garage@localhost; 134 таблиці, 1 активний адміністратор
+
+HTTP вітрини, Dashboard | PASS — HTTP 200, назва Retro Garage, авторизація виконана
+
+Захист і очищення | PASS — HTTP 403 для 3 приватних шляхів, install відсутній
+
+
+
+4.2 Структура програмного коду
+
+Файл | Призначення
+
+code/install.sh | Підготовка ОС, LAMP, БД та OpenCart
+
+code/release.sh | Фіксація версії, контрольна сума, розпакування
+
+code/common.sh | Константи, статуси служб, робота з БД і локальними логами
+
+code/finish.sh | Завершення, назва магазину, storage, видалення install
+
+code/check.sh | Перевірка служб, БД, HTTP і захисту файлів
+
+code/retro-garage.conf, .ini | Конфігурація Apache2 і PHP-FPM
+
+tests/test.sh | Непривілейовані тести сценаріїв
+
+Повні вихідні файли, інструкцію README.md і цей звіт у форматі TXT включено до архіву lab2-retro-garage.zip. У розділі 3 наведено основні команди та SQL-фрагменти.
+
+
+
+5 ВИСНОВКИ
+
+У лабораторній роботі успішно виконано автоматизоване розгортання OpenCart 3.0.5.1 на LAMP у Debian 13 через WSL для наскрізного проєкту Retro Garage. Використано Apache2, PHP-FPM 8.4.29 та MariaDB. Установлення залежностей, створення бази, завантаження CMS й завершальні перевірки автоматизовано Bash-сценаріями.
+
+Фактичні непривілейовані тести підтвердили коректність синтаксису Bash, обробку аргументів, перевірку контрольної суми та структури офіційного архіву. Сценарії обмежують доступ до БД локальним користувачем, не записують пароль у Git та не перезаписують чужі дані.
+
+Фактично підтверджено роботу всіх трьох служб, створення 134 таблиць та одного активного адміністратора, HTTP 200 вітрини, HTTP 403 для приватних шляхів і видалення install. Вхід до Dashboard виконано. Зафіксовано фактичні результати на дев’яти знімках екрана; третій крок вебмайстра описано текстом, оскільки його знімок не збережено. Мету роботи досягнуто.
+
+5.1 Відеозапис презентації
+
+Відеозапис демонстрації виконаної лабораторної роботи: https://youtu.be/3yTN0rOwasI
+
+5.2 Матеріали для здачі
+
+PDF-звіт із фактичними результатами завантажити до dl.nure.ua. У GitHub додати папку lab2 з report.txt, вихідним кодом та реальними знімками екрана. Репозиторій:
+
+ https://github.com/NureTyshchenkoMaksym/devo-pzpi-23-2-tyshchenko-maksym
+
+ПЕРЕЛІК ДЖЕРЕЛ
+
+1. Методичні вказівки до лабораторної роботи №2 (надано в завданні).
+
+2. OpenCart, реліз 3.0.5.1: https://github.com/opencart/opencart/releases/tag/3.0.5.1
+
+3. OpenCart, реліз 3.0.5.0 (PHP 8.4): https://github.com/opencart/opencart/releases/tag/3.0.5.0
+
+4. Debian, PHP-FPM 8.4: https://packages.debian.org/trixie/php8.4-fpm
+
+5. Debian, MySQL-сумісна СУБД: https://packages.debian.org/trixie/default-mysql-server
