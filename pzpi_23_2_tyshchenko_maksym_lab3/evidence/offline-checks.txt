@@ -1,0 +1,13 @@
+$ bash -n code/demo.sh
+Bash syntax: PASS
+$ python3 tests/test_preview.py
+Dockerfile/config required directives: PASS (static check)
+127.0.0.1 - - [26/Dec/2026 22:30:29] "GET / HTTP/1.1" 200 -
+GET / : HTTP 200, student and group: PASS
+127.0.0.1 - - [26/Dec/2026 22:30:29] "GET /style.css HTTP/1.1" 200 -
+GET /style.css : HTTP 200, CSS: PASS
+127.0.0.1 - - [26/Dec/2026 22:30:29] "GET /missing HTTP/1.1" 404 -
+GET /missing : custom HTTP 404: PASS
+Preview tests finished. Apache/Docker runtime NOT tested.
+$ command -v docker
+Docker CLI not found; runtime not tested.
