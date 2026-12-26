@@ -1,0 +1,13 @@
+digraph Architecture {
+ graph [bgcolor="white", rankdir=TB, nodesep=.36, ranksep=.32, pad=.12, fontname="Liberation Sans", splines=polyline]
+ node [shape=box, style="rounded,filled", fontname="Liberation Sans", fontsize=12, fillcolor="#F4F6F8", color="#728397", margin=".18,.10"]
+ edge [fontname="Liberation Sans", fontsize=10, color="#57697A", arrowsize=.75]
+ client [label="Клієнт REST API"]
+ router [label="Reverse proxy\nactive slot (100%)", fillcolor="#E4EBF3"]
+ blue [label="BLUE\n1.0.0 / stable", fillcolor="#DDEBFA", color="#5683AA"]
+ green [label="GREEN\n2.0.0 / candidate", fillcolor="#E2F2E3",color="#679462"]
+ ctrl [label="Контролер релізу\nreadiness + smoke + gate"]
+ client -> router; router -> blue [label="до switch"]; router -> green [label="після switch", style=dashed]; ctrl -> green [label="пряма перевірка",style=dashed]; ctrl -> router [label="перемикання",style=dashed]
+ {rank=same; router; ctrl} 
+ {rank=same; blue; green}
+}

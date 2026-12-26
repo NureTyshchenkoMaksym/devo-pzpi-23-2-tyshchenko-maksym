@@ -1,0 +1,31 @@
+
+SCENARIO none
+ACTIVE blue (1.0.0); baseline verified
+PRE-CHECK green: 3 consecutive readiness checks + smoke PASS
+SWITCH blue -> green (2.0.0)
+MONITOR {"requests": 20, "http_5xx_or_network_pct": 0.0, "invalid_responses": 0, "p95_ms": 3.19}
+PROMOTE green; previous slot retained during lab run
+RESULT {"outcome": "promoted", "active": "green", "version": "2.0.0"}
+
+SCENARIO http500
+ACTIVE blue (1.0.0); baseline verified
+PRE-CHECK green: 3 consecutive readiness checks + smoke PASS
+SWITCH blue -> green (2.0.0)
+MONITOR {"requests": 20, "http_5xx_or_network_pct": 100.0, "invalid_responses": 0, "p95_ms": 3.58}
+ROLLBACK required: health or metric gate failed
+ROLLBACK verified: active=blue; version=1.0.0
+RESULT {"outcome": "rolled_back", "active": "blue", "version": "1.0.0"}
+
+SCENARIO slow
+ACTIVE blue (1.0.0); baseline verified
+PRE-CHECK green: 3 consecutive readiness checks + smoke PASS
+SWITCH blue -> green (2.0.0)
+MONITOR {"requests": 20, "http_5xx_or_network_pct": 0.0, "invalid_responses": 0, "p95_ms": 353.55}
+ROLLBACK required: health or metric gate failed
+ROLLBACK verified: active=blue; version=1.0.0
+RESULT {"outcome": "rolled_back", "active": "blue", "version": "1.0.0"}
+
+SCENARIO unready
+ACTIVE blue (1.0.0); baseline verified
+ABORT: candidate not ready; blue remains active
+RESULT {"outcome": "rejected", "active": "blue", "version": "1.0.0"}

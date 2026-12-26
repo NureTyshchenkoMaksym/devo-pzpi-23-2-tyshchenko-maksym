@@ -1,0 +1,15 @@
+test_fault_only_through_production_path (test_lab.ApiTests.test_fault_only_through_production_path) ... ok
+test_health_and_live (test_lab.ApiTests.test_health_and_live) ... ok
+test_items_and_404 (test_lab.ApiTests.test_items_and_404) ... ok
+test_http_rollback (test_lab.BlueGreenTests.test_http_rollback) ... ok
+test_latency_rollback (test_lab.BlueGreenTests.test_latency_rollback) ... ok
+test_readiness_reject (test_lab.BlueGreenTests.test_readiness_reject) ... ok
+test_success (test_lab.BlueGreenTests.test_success) ... ok
+test_error_threshold (test_lab.GateTests.test_error_threshold) ... ok
+test_invalid_response (test_lab.GateTests.test_invalid_response) ... ok
+test_p95_nearest_rank (test_lab.GateTests.test_p95_nearest_rank) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 10.452s
+
+OK

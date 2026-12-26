@@ -1,0 +1,18 @@
+digraph Rollback {
+ graph [bgcolor="white", rankdir=TB, nodesep=.26, ranksep=.29, pad=.10, fontname="Liberation Sans", splines=polyline]
+ node [shape=box,style="rounded,filled",fontname="Liberation Sans",fontsize=11,fillcolor="#F1F5F9",color="#58728C",margin=".13,.07"]
+ edge [fontname="Liberation Sans",fontsize=10,color="#526578",arrowsize=.7]
+ a [label="Верифікація Blue (stable)"]
+ b [label="3 × /health + smoke Green"]
+ c [label="Кандидат готовий?",shape=diamond,fillcolor="#FFF6DF",color="#A38A42"]
+ d [label="Перемкнути трафік на Green"]
+ e [label="20 запитів + readiness\n5xx, p95, контракт"]
+ f [label="Gate пройдено?",shape=diamond,fillcolor="#FFF6DF",color="#A38A42"]
+ old [label="Не перемикати\nBlue залишається",fillcolor="#FCE8E6",color="#A8534E"]
+ good [label="Promote Green",fillcolor="#E3F0E4",color="#547D50"]
+ back [label="Повернути 100% на Blue",fillcolor="#FCE8E6",color="#A8534E"]
+ check [label="Повторити readiness і 20 запитів"]
+ verified [label="Rollback verified / alert\nза результатом перевірки"]
+ a -> b [label="Blue OK"]; b -> c; c -> d [label="Так"]; c -> old [label="Ні"]; d -> e -> f; f -> good [label="Так"]; f -> back [label="Ні"]; back -> check -> verified
+ {rank=same; d; old} {rank=same; good; back}
+}

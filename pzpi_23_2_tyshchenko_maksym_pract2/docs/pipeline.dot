@@ -1,0 +1,27 @@
+digraph Pipeline {
+  graph [bgcolor="white", rankdir=TB, nodesep=.29, ranksep=.28, pad=.10, fontname="Liberation Sans", splines=polyline]
+  node [shape=box, style="rounded,filled", fontname="Liberation Sans", fontsize=12, color="#58728C", fillcolor="#E8EFF8", margin=".14,.08"]
+  edge [fontname="Liberation Sans", fontsize=10, color="#526578", arrowsize=.7]
+  trigger [label="Push main / Pull Request / Run workflow", fillcolor="#E2E8F0"]
+  quality [label="CI: Quality\nLint · Unit tests · compileall"]
+  sonar [label="CI: SonarQube + Quality Gate\n(на main, якщо налаштовано)"]
+  build [label="CI: Docker Build"]
+  pr [label="PR: завершити без push", fillcolor="#F2F2F2"]
+  publish [label="CI: Push GHCR\n+ незмінний digest"]
+  staging [label="CD: Staging deploy\nPull digest + integration", fillcolor="#EAF5EA",color="#648560"]
+  production [label="CD: Production-demo\nBlue-Green preflight", fillcolor="#EAF5EA",color="#648560"]
+  monitor [label="CD: Switch → Green\nHealth Check + Monitor", fillcolor="#EAF5EA",color="#648560"]
+  gate [label="Gate пройдено?", shape=diamond, fillcolor="#FFF6DF", color="#A38A42"]
+  promote [label="Promote Green", fillcolor="#E3F0E4", color="#547D50"]
+  rollback [label="Rollback → Blue\n+ перевірка", fillcolor="#FCE8E6", color="#A8534E"]
+  trigger -> quality -> sonar -> build
+  build -> publish [label="main"]; build -> pr [label="PR"];
+  publish -> staging -> production -> monitor -> gate
+  gate -> promote [label="Так"]; gate -> rollback [label="Ні"]
+  {rank=same; publish; pr} {rank=same; promote; rollback}
+  stop [label="Невдала обов'язкова перевірка\n→ наступні jobs не виконуються", fillcolor="#FCE8E6",color="#A8534E"]
+  quality -> stop [style=dashed,label="fail",constraint=false]
+  sonar -> stop [style=dashed,constraint=false]
+  staging -> stop [style=dashed,constraint=false]
+  {rank=same; staging; stop}
+}

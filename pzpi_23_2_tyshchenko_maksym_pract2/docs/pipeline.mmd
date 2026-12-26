@@ -1,0 +1,18 @@
+flowchart TD
+  A[Push main / PR] --> B[Lint + unit tests + static check]
+  B --> C{SonarQube налаштований на main?}
+  C -->|Так| D[SonarQube + Quality Gate]
+  C -->|Ні| E[Docker Build]
+  D -->|Pass| E
+  B -.->|Fail| X[Stop]
+  D -.->|Fail| X
+  E --> F{Main?}
+  F -->|PR| Z[Build only]
+  F -->|Так| G[Push GHCR / immutable digest]
+  G --> H[Staging: pull digest + HTTP integration]
+  H --> I[Production-demo: Blue-Green preflight]
+  I --> J[Switch and monitor]
+  J --> K{Gate pass?}
+  K -->|Так| L[Promote]
+  K -->|Ні| M[Rollback + verification]
+  H -.->|Fail| X

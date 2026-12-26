@@ -1,0 +1,8 @@
+flowchart TD
+  C[HTTP-клієнт] --> R[Reverse proxy / активний слот]
+  R -->|100% до switch| B[Blue / stable]
+  R -.->|100% після switch| G[Green / candidate]
+  D[Release controller] -->|readiness + smoke| G
+  D -->|зміна active slot| R
+  R --> M[HTTP 5xx + p95 + contract]
+  M --> D

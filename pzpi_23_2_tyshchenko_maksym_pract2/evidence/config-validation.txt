@@ -1,0 +1,5 @@
+YAML parsed: true
+Jobs: quality, build_pr, package, staging, production_demo
+Dependency graph: verified
+Shell syntax: OK
+Python compileall: OK

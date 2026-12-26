@@ -1,0 +1,14 @@
+flowchart TD
+  A[Перевірити стабільний Blue] --> B{Blue healthy?}
+  B -->|Ні| X[Abort / alert]
+  B -->|Так| C[3 readiness + smoke Green]
+  C --> D{Green healthy?}
+  D -->|Ні| Y[Залишити Blue]
+  D -->|Так| E[Switch 100% to Green]
+  E --> F[20 HTTP-запитів + readiness]
+  F --> H{5xx < 5%; p95 <= 250 ms; invalid = 0?}
+  H -->|Так| G[Promote Green]
+  H -->|Ні| I[Switch back to Blue]
+  I --> J{Перевірка Blue}
+  J -->|Pass| K[Rollback verified]
+  J -->|Fail| X
